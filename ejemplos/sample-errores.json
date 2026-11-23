@@ -1,0 +1,92 @@
+{
+  "_comentario": "Fichero de prueba del validador. TODAS sus preguntas tienen un defecto a proposito, y ademas 'declaradas' no coincide. Importarlo debe fallar entero y la previsualizacion debe explicar cada motivo, una linea por rechazo. Si entra aunque sea una sola pregunta, el validador esta mal.",
+  "formato": "uned-tests/importacion",
+  "version": 1,
+  "asignatura": {
+    "id": "zz-fixtures",
+    "nombre": "ZZ Fixtures de desarrollo",
+    "fecha_examen": "2027-01-20",
+    "duracion_examen_min": 90,
+    "calificacion": {
+      "tipo": "fraccion_errores",
+      "divisor": 3,
+      "n_opciones": 4
+    }
+  },
+  "tema": {
+    "id": "t02-defectuosas",
+    "nombre": "Tema 2. Defectuosas"
+  },
+  "declaradas": 9,
+  "preguntas": [
+    {
+      "_defecto": "Una sola opcion: el minimo son dos",
+      "enunciado": "¿Cuál es la capital de Italia?",
+      "opciones": ["Roma"],
+      "correcta": 0,
+      "justificacion": "Roma es la capital de Italia."
+    },
+    {
+      "_defecto": "Siete opciones: el maximo son seis",
+      "enunciado": "¿Cuál es un color primario?",
+      "opciones": ["Rojo", "Verde", "Azul", "Amarillo", "Cian", "Magenta", "Negro"],
+      "correcta": 0,
+      "justificacion": "El rojo es un color primario en el modelo sustractivo."
+    },
+    {
+      "_defecto": "Indice fuera de rango: hay 4 opciones y pide la 4 (solo existen 0 a 3)",
+      "enunciado": "¿Cuántos días tiene una semana?",
+      "opciones": ["Cinco", "Seis", "Siete", "Ocho"],
+      "correcta": 4,
+      "justificacion": "Una semana tiene siete días."
+    },
+    {
+      "_defecto": "Dos opciones identicas dentro de la misma pregunta",
+      "enunciado": "¿Cuál es el metal líquido a temperatura ambiente?",
+      "opciones": ["Mercurio", "Hierro", "Mercurio", "Plomo"],
+      "correcta": 0,
+      "justificacion": "El mercurio es líquido a temperatura ambiente."
+    },
+    {
+      "_defecto": "Opcion vacia",
+      "enunciado": "¿Cuál es el río más largo de la península ibérica?",
+      "opciones": ["Tajo", "", "Duero", "Guadiana"],
+      "correcta": 0,
+      "justificacion": "El Tajo es el río más largo de la península ibérica."
+    },
+    {
+      "_defecto": "Enunciado vacio",
+      "enunciado": "",
+      "opciones": ["Uno", "Dos", "Tres", "Cuatro"],
+      "correcta": 0,
+      "justificacion": "Cualquiera."
+    },
+    {
+      "_defecto": "Falta 'justificacion', que es obligatoria",
+      "enunciado": "¿Cuál es el animal terrestre más grande?",
+      "opciones": ["Elefante africano", "Rinoceronte", "Hipopótamo", "Jirafa"],
+      "correcta": 0
+    },
+    {
+      "_defecto": "Duplicado exacto de la primera pregunta de sample.json: debe detectarse por hash del enunciado normalizado",
+      "enunciado": "¿cuál es la capital de francia?   ",
+      "opciones": ["Lyon", "París", "Marsella", "Burdeos"],
+      "correcta": 1,
+      "justificacion": "París es la capital de Francia."
+    },
+    {
+      "_defecto": "Contexto ausente: no se puede responder sin el material al que alude. Debe quedar marcada para revision y fuera de las sesiones",
+      "enunciado": "Según el texto anterior, ¿qué afirmación es correcta sobre la figura 3?",
+      "opciones": ["La primera", "La segunda", "La tercera", "La cuarta"],
+      "correcta": 0,
+      "justificacion": "Depende del material citado."
+    },
+    {
+      "_defecto": "Esta es la decima pregunta pero 'declaradas' dice 9: el fichero entero debe rechazarse por descuadre antes incluso de mirar los defectos de arriba",
+      "enunciado": "¿Cuál es el cuadrado de tres?",
+      "opciones": ["Seis", "Nueve", "Doce", "Veintisiete"],
+      "correcta": 1,
+      "justificacion": "Tres elevado a dos es nueve."
+    }
+  ]
+}

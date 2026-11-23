@@ -1,0 +1,112 @@
+{
+  "formato": "uned-tests/importacion",
+  "version": 1,
+  "asignatura": {
+    "id": "zz-fixtures",
+    "nombre": "ZZ Fixtures de desarrollo",
+    "fecha_examen": "2027-01-20",
+    "duracion_examen_min": 90,
+    "calificacion": {
+      "tipo": "fraccion_errores",
+      "divisor": 3,
+      "n_opciones": 4
+    }
+  },
+  "tema": {
+    "id": "t01-formas-validas",
+    "nombre": "Tema 1. Formas válidas"
+  },
+  "declaradas": 12,
+  "preguntas": [
+    {
+      "enunciado": "¿Cuál es la capital de Francia?",
+      "opciones": ["Lyon", "París", "Marsella", "Burdeos"],
+      "correcta": 1,
+      "justificacion": "París es la capital de Francia y sede del gobierno.",
+      "fuente": "Fixture de desarrollo, no material de estudio",
+      "bloquear_orden": false,
+      "reserva": false
+    },
+    {
+      "enunciado": "¿Cuántos lados tiene un triángulo?",
+      "opciones": ["Dos", "Tres", "Cuatro"],
+      "correcta": 1,
+      "justificacion": "Un triángulo es un polígono de tres lados por definición.",
+      "fuente": "Fixture de desarrollo, caso de tres opciones"
+    },
+    {
+      "enunciado": "El agua hierve a 100 grados centígrados al nivel del mar.",
+      "opciones": ["Verdadero", "Falso"],
+      "correcta": 0,
+      "justificacion": "A una atmósfera de presión el punto de ebullición del agua es 100 °C.",
+      "fuente": "Fixture de desarrollo, caso de dos opciones"
+    },
+    {
+      "enunciado": "¿Cuál de estos planetas es el más cercano al Sol?",
+      "opciones": ["Venus", "Mercurio", "Tierra", "Marte", "Júpiter", "Saturno"],
+      "correcta": 1,
+      "justificacion": "Mercurio es el primer planeta del sistema solar por distancia al Sol.",
+      "fuente": "Fixture de desarrollo, caso de seis opciones"
+    },
+    {
+      "enunciado": "¿Cuáles de los siguientes son números primos: 2, 3 y 5?",
+      "opciones": ["Solo el 2", "Solo el 3", "Solo el 5", "Todas las anteriores"],
+      "correcta": 3,
+      "justificacion": "2, 3 y 5 solo son divisibles por uno y por sí mismos.",
+      "fuente": "Fixture de desarrollo, caso de orden bloqueado",
+      "bloquear_orden": true
+    },
+    {
+      "enunciado": "¿Cuál de estas ciudades está en Portugal?",
+      "opciones": ["Sevilla", "Badajoz", "Vigo", "Ninguna de las anteriores"],
+      "correcta": 3,
+      "justificacion": "Sevilla, Badajoz y Vigo están en España; la respuesta correcta es ninguna.",
+      "fuente": "Fixture de desarrollo, caso de orden bloqueado",
+      "bloquear_orden": true
+    },
+    {
+      "enunciado": "¿En qué año llegó el ser humano a la Luna por primera vez?",
+      "opciones": ["1965", "1969", "1972", "1975"],
+      "correcta": 1,
+      "justificacion": "La misión Apolo 11 alunizó en julio de 1969.",
+      "fuente": "Fixture de desarrollo, apartada para simulacro",
+      "reserva": true
+    },
+    {
+      "enunciado": "¿Cuál es el océano más extenso?",
+      "opciones": ["Atlántico", "Índico", "Pacífico", "Ártico"],
+      "correcta": 2,
+      "justificacion": "El Pacífico cubre alrededor de un tercio de la superficie terrestre.",
+      "fuente": "Fixture de desarrollo, apartada para simulacro",
+      "reserva": true
+    },
+    {
+      "enunciado": "¿Qué gas respiran las personas para vivir?",
+      "opciones": ["Nitrógeno", "Oxígeno", "Dióxido de carbono", "Helio"],
+      "correcta": 1,
+      "justificacion": "La respiración celular consume oxígeno y libera dióxido de carbono.",
+      "fuente": "Fixture de desarrollo"
+    },
+    {
+      "enunciado": "¿Cuál es el resultado de dividir doce entre cuatro?",
+      "opciones": ["Dos", "Tres", "Cuatro", "Seis"],
+      "correcta": 1,
+      "justificacion": "Doce dividido entre cuatro da tres exactamente.",
+      "fuente": "Fixture de desarrollo"
+    },
+    {
+      "enunciado": "¿Qué instrumento mide la temperatura?",
+      "opciones": ["Barómetro", "Termómetro", "Higrómetro", "Anemómetro"],
+      "correcta": 1,
+      "justificacion": "El termómetro mide temperatura; el barómetro, presión; el higrómetro, humedad; el anemómetro, viento.",
+      "fuente": "Fixture de desarrollo"
+    },
+    {
+      "enunciado": "¿Cuántos minutos tiene una hora?",
+      "opciones": ["Treinta", "Cuarenta y cinco", "Sesenta", "Noventa"],
+      "correcta": 2,
+      "justificacion": "Una hora equivale a sesenta minutos.",
+      "fuente": "Fixture de desarrollo"
+    }
+  ]
+}
