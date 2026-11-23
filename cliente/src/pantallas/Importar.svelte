@@ -9,6 +9,11 @@
   let trabajando = $state(false);
   let plantilla = $state('');
 
+  // Las de reserva entran, pero las sesiones normales no las muestran nunca.
+  // Sin decirlo aqui, importas 25 y luego ves 21 sin saber por que.
+  const enReserva = $derived(informe?.aceptadas?.filter((p) => p.reserva).length ?? 0);
+  const enRevision = $derived(informe?.aceptadas?.filter((p) => p.revisar).length ?? 0);
+
   $effect(() => { catalogoComoTexto().then((t) => (plantilla = t)); });
 
   async function previsualizar() {
@@ -37,6 +42,19 @@
       <div class="aviso">
         Importadas <b>{importadas}</b> preguntas. Entraron todas en una sola
         transacción.
+        {#if enReserva > 0}
+          <p style="margin:8px 0 0">
+            De ellas, <b>{enReserva}</b> van a la <b>reserva</b>: solo aparecen en
+            simulacros, así que en las sesiones normales verás
+            <b>{importadas - enReserva - enRevision}</b>.
+          </p>
+        {/if}
+        {#if enRevision > 0}
+          <p style="margin:8px 0 0">
+            Y <b>{enRevision}</b> quedan marcadas para revisión: fuera de las
+            sesiones hasta que las apruebes en «Retiradas».
+          </p>
+        {/if}
       </div>
       <button class="principal" onclick={() => ir('inicio')}>Volver al inicio</button>
     {:else}
@@ -60,6 +78,14 @@
           Entran <b>{informe.ok ? informe.aceptadas.length : 0}</b> ·
           se rechazan <b>{informe.rechazadas.length}</b> ·
           duplicadas <b>{informe.duplicadas.length}</b>
+
+          {#if informe.ok && (enReserva > 0 || enRevision > 0)}
+            <p style="margin:8px 0 0">
+              En sesiones normales verás
+              <b>{informe.aceptadas.length - enReserva - enRevision}</b>:
+              {#if enReserva > 0}{enReserva} van a reserva, solo para simulacros{/if}{#if enReserva > 0 && enRevision > 0}; {/if}{#if enRevision > 0}{enRevision} quedan marcadas para revisión{/if}.
+            </p>
+          {/if}
 
           {#if informe.crear.asignatura || informe.crear.tema}
             <p style="margin:8px 0 0">
