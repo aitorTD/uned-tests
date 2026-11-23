@@ -1,0 +1,4 @@
+# Finales de linea LF en todas partes, tambien en el arbol de trabajo en Windows.
+# Sin esto, core.autocrlf mete CRLF al sacar los ficheros y cualquier script que
+# acabe en la Raspberry falla con "bad interpreter".
+* text=auto eol=lf
