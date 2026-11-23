@@ -1,0 +1,102 @@
+/*
+ * Reglas que no son decoración: son las que te hicieron rechazar Anki.
+ *
+ *  - 100dvh, no 100vh: en Safari la barra de direcciones se come el hueco.
+ *  - Zonas seguras: en modo instalado no hay barra, y el contenido se mete
+ *    debajo del notch y de la barra de inicio.
+ *  - 16px mínimo en todo campo de texto, o iOS hace zoom al enfocarlo.
+ *  - Los objetivos de toque van en la mitad inferior, para una sola mano.
+ */
+
+:root {
+  --fondo: #111418;
+  --fondo-alto: #1b2027;
+  --borde: #2b323c;
+  --texto: #e8ecf1;
+  --apagado: #96a0ad;
+  --acento: #4c8dff;
+  --bien: #3ea06a;
+  --mal: #d4574e;
+  --radio: 14px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  overscroll-behavior-y: contain;
+}
+
+#app { min-height: 100dvh; }
+
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.cabecera { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.cabecera h1 { font-size: 20px; margin: 0; flex: 1; font-weight: 650; }
+
+/* El contenido empuja los controles a la mitad inferior. */
+.cuerpo { flex: 1; }
+.controles { display: grid; gap: 10px; margin-top: 20px; }
+
+button {
+  font: inherit;
+  font-size: 17px;
+  color: var(--texto);
+  background: var(--fondo-alto);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 15px 16px;
+  text-align: left;
+  min-height: 52px;
+  cursor: pointer;
+}
+button:active { transform: scale(0.99); }
+button.principal { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; text-align: center; }
+button.sutil { background: transparent; border-color: transparent; color: var(--apagado); min-height: 44px; text-align: center; }
+button:disabled { opacity: 0.45; cursor: default; }
+
+textarea, input, select {
+  font: inherit;
+  font-size: 16px; /* nunca menos: iOS haría zoom al enfocar */
+  width: 100%;
+  color: var(--texto);
+  background: var(--fondo-alto);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 12px;
+}
+textarea { min-height: 160px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.apagado { color: var(--apagado); font-size: 15px; }
+.cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.cifra { background: var(--fondo-alto); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; }
+.cifra b { display: block; font-size: 28px; font-weight: 650; line-height: 1.1; }
+.cifra span { color: var(--apagado); font-size: 13px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: right; padding: 9px 6px; border-bottom: 1px solid var(--borde); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--apagado); font-weight: 500; font-size: 13px; }
+tr.rojo td:first-child { color: var(--mal); }
+
+.opcion.elegida-bien { border-color: var(--bien); background: #16301f; }
+.opcion.elegida-mal { border-color: var(--mal); background: #341c1a; }
+.opcion.era-la-buena { border-color: var(--bien); }
+
+.aviso { background: var(--fondo-alto); border: 1px solid var(--borde); border-left: 3px solid var(--acento); border-radius: 10px; padding: 12px; font-size: 15px; margin-bottom: 12px; }
+.aviso.malo { border-left-color: var(--mal); }
+.lista-motivos { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--apagado); }
+.lista-motivos li { margin-bottom: 4px; }
+.progreso { font-variant-numeric: tabular-nums; color: var(--apagado); font-size: 15px; }
