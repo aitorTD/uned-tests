@@ -38,3 +38,39 @@ primera respuesta, y que el estado del planificador sea un dato derivado.
 Exámenes de enero de 2027. El presupuesto de software va topado y con fecha de
 corte escrita; el tiempo que sobre va a generar y revisar preguntas, que es la
 parte que de verdad aprueba el examen.
+
+## Despliegue en la Raspberry
+
+La app está publicada en **`https://pi-panel.tail7349c3.ts.net:8443/`**, dentro
+del tailnet. El panel sigue en la raíz del mismo nombre, sin tocar.
+
+Se le dio un puerto propio en vez de colgarla de `/tests` por dos razones: la
+app vive en la raíz, así que las rutas relativas de `dist/` funcionan sin
+prefijos; y el mapeo `/` del panel no se toca, que es lo único que podía
+romperse en esa máquina.
+
+| Pieza | Dónde |
+|---|---|
+| Ficheros | `/opt/uned-tests/` (`dist/` y `servidor.py`) |
+| Servicio | `proj-uned-tests.service`, usuario `unedtests`, escucha en `127.0.0.1:8100` |
+| TLS y publicación | `tailscale serve --bg --https=8443 http://127.0.0.1:8100` |
+| Panel | Registrado en `/etc/pidash/projects.json`; se enciende y apaga desde ahí |
+
+El prefijo `proj-` del nombre de la unidad no es decorativo: el panel valida esa
+forma antes de arrancar o parar nada por `sudo`. Sin él, lo ignora.
+
+El TLS no lo hace el servidor: lo termina `tailscale serve` delante, y por eso
+el proceso escucha solo en `127.0.0.1`. Eso da **contexto seguro**, que es lo
+que hace posibles el *service worker*, la instalación en la pantalla de inicio
+y `crypto.subtle`.
+
+### Volver a desplegar
+
+```sh
+cd cliente && npm run build
+rsync -az --delete dist/ aitor@pi-panel:/opt/uned-tests/dist/
+```
+
+No hace falta reiniciar el servicio: sirve ficheros del disco. `index.html` va
+con `no-cache` y los assets llevan el hash en el nombre, así que el móvil coge
+la versión nueva sin trucos.

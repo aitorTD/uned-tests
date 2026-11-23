@@ -1,0 +1,37 @@
+[Unit]
+Description=uned-tests - app de tests para la UNED
+# El nombre lleva el prefijo proj- porque es lo que el panel pidash valida
+# antes de arrancar o parar nada por sudo. Sin ese prefijo, el panel la ignora.
+Documentation=file:///opt/uned-tests/servidor.py
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=unedtests
+Group=unedtests
+ExecStart=/usr/bin/python3 -u /opt/uned-tests/servidor.py
+Environment=UNED_TESTS_RAIZ=/opt/uned-tests/dist
+Environment=UNED_TESTS_BIND=127.0.0.1
+Environment=UNED_TESTS_PUERTO=8100
+Restart=always
+RestartSec=3
+
+# Sirve tres ficheros estaticos: si consume mas que esto, es que algo va mal.
+MemoryAccounting=yes
+MemoryMax=60M
+Nice=5
+
+# Endurecimiento: a diferencia del panel, esto no necesita sudo ni leer /proc,
+# asi que puede cerrarse del todo.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+ReadOnlyPaths=/opt/uned-tests
+
+[Install]
+WantedBy=multi-user.target
