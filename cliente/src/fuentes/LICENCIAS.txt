@@ -1,0 +1,13 @@
+Fuentes auto-alojadas (subconjunto latino)
+
+Se sirven desde este mismo origen a propósito. Pedirlas a fonts.googleapis.com
+rompería la premisa de la app: toda la arquitectura existe para que puedas
+responder sin cobertura, y una fuente remota en el arranque lo echa abajo.
+
+- pixelify-sans-latin.woff2 — Pixelify Sans, de Eli Heuer y Gabriel Lam.
+  SIL Open Font License 1.1.
+- lora-latin.woff2, lora-italic-latin.woff2 — Lora, de Cyreal.
+  SIL Open Font License 1.1.
+
+La OFL permite redistribuirlas. Texto de la licencia:
+https://openfontlicense.org

@@ -1,17 +1,20 @@
 <script>
-  import { exportarTodo, restaurarCopia, metricas } from '../datos/api.js';
+  import { exportarTodo, restaurarCopia, resumenDatos } from '../datos/api.js';
+  import Icono from './Icono.svelte';
 
   let { ir } = $props();
 
-  let ultima = $state(null);
+  let resumen = $state(null);
   let mensaje = $state(null);
   let error = $state(null);
   let trabajando = $state(false);
 
-  $effect(() => { metricas().then((m) => (ultima = m.ultima_exportacion)); });
+  async function cargar() { resumen = await resumenDatos(); }
+  $effect(() => { cargar(); });
 
   async function exportar() {
     trabajando = true;
+    error = null;
     const datos = await exportarTodo();
     const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -20,8 +23,8 @@
     a.download = `uned-tests-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    ultima = datos.exportado_en;
-    mensaje = `Exportadas ${datos.preguntas.length} preguntas y ${datos.historial.length} eventos.`;
+    mensaje = `Exportadas ${datos.preguntas.length} preguntas y ${datos.historial.length} respuestas.`;
+    await cargar();
     trabajando = false;
   }
 
@@ -32,68 +35,81 @@
     mensaje = null;
     trabajando = true;
     try {
-      const datos = JSON.parse(await fichero.text());
-      const r = await restaurarCopia(datos);
-      mensaje = `Restauradas ${r.preguntas} preguntas y ${r.eventos} eventos. El estado del planificador se ha reconstruido desde el historial (${r.estados} preguntas).`;
+      const r = await restaurarCopia(JSON.parse(await fichero.text()));
+      mensaje = `Restauradas ${r.preguntas} preguntas y ${r.eventos} respuestas. El estado del planificador se ha reconstruido desde el historial.`;
+      await cargar();
     } catch (e) {
       error = e.message;
     }
     trabajando = false;
     evento.target.value = '';
   }
+
+  const fecha = (iso) => new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 </script>
 
 <div class="pantalla">
-  <div class="cabecera">
-    <h1>Datos</h1>
-    <button class="sutil" onclick={() => ir('inicio')}>Inicio</button>
-  </div>
+  <header class="cabecera">
+    <button class="icono" aria-label="Volver al inicio" onclick={() => ir('inicio')}><Icono tipo="atras" /></button>
+    <h1>DATOS Y COPIAS</h1>
+  </header>
 
   <div class="cuerpo">
-    <p class="apagado" style="margin-top:0">
-      Las preguntas se le vuelven a pedir al modelo en una tarde. Dos meses de
-      repasos no. El historial es lo único que no se puede regenerar.
-    </p>
+    {#if resumen}
+      <!-- Una fecha suelta no dice nada. Lo que dice algo es cuántas respuestas
+           existen solo en este teléfono. -->
+      <div class="caja trama" style="margin-bottom:14px">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px">
+          <Icono tipo="aviso" tam={14} />
+          <span style="font-family:var(--pixel); font-size:14px; font-weight:600; letter-spacing:0.5px">
+            {#if resumen.ultima_exportacion === null}
+              NUNCA HAS HECHO UNA COPIA
+            {:else}
+              {resumen.dias_sin_copia} {resumen.dias_sin_copia === 1 ? 'DÍA' : 'DÍAS'} SIN COPIA
+            {/if}
+          </span>
+        </div>
+        <p style="margin:0; font-size:14px; line-height:1.5">
+          {#if resumen.ultima_exportacion !== null}Última: <strong>{fecha(resumen.ultima_exportacion)}</strong>. {/if}
+          <strong>{resumen.sin_respaldar}</strong>
+          {resumen.sin_respaldar === 1 ? 'respuesta existe' : 'respuestas existen'} solo en este teléfono.
+        </p>
+      </div>
 
-    <div class="aviso">
-      {ultima
-        ? `Última copia: ${new Date(ultima).toLocaleString('es-ES')}`
-        : 'Todavía no has hecho ninguna copia.'}
-      <p class="apagado" style="margin:6px 0 0">
-        Una copia que nunca se ha restaurado no es una copia. Restaura una en el
-        PC y comprueba que las respuestas están.
-      </p>
-    </div>
+      <div class="caja" style="padding:0; margin-bottom:14px">
+        <div style="padding:12px; border-bottom:2px solid var(--tinta)">
+          <div class="etiqueta" style="margin-bottom:8px">QUÉ SE RECUPERA Y QUÉ NO</div>
+          <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:10px">
+            <span style="flex-shrink:0; width:20px; height:20px; border:2px solid var(--linea); margin-top:2px"></span>
+            <div style="flex-grow:1; font-size:14px; line-height:1.45">
+              <strong>{resumen.preguntas} preguntas.</strong>
+              <span class="apagado">Se le vuelven a pedir al modelo en una tarde.</span>
+            </div>
+          </div>
+          <div style="display:flex; align-items:flex-start; gap:10px">
+            <span style="flex-shrink:0; width:20px; height:20px; background:var(--tinta); margin-top:2px"></span>
+            <div style="flex-grow:1; font-size:14px; line-height:1.45">
+              <strong>{resumen.respuestas} respuestas.</strong>
+              <span class="apagado">Esto no vuelve.</span>
+            </div>
+          </div>
+        </div>
+        <div class="apagado" style="padding:10px 12px">
+          Una copia que nunca has restaurado no es una copia. Prueba una en el portátil.
+        </div>
+      </div>
+    {/if}
 
-    {#if mensaje}<div class="aviso">{mensaje}</div>{/if}
-    {#if error}<div class="aviso malo">{error}</div>{/if}
+    {#if mensaje}<div class="caja" style="margin-bottom:12px"><p style="margin:0; font-size:14px; line-height:1.5">{mensaje}</p></div>{/if}
+    {#if error}<div class="caja trama" style="margin-bottom:12px"><p style="margin:0; font-size:14px; line-height:1.5">{error}</p></div>{/if}
   </div>
 
   <div class="controles">
-    <button class="principal" onclick={exportar} disabled={trabajando}>
-      Exportar todo a JSON
-    </button>
-    <label class="boton-fichero">
-      Restaurar una copia
-      <input type="file" accept="application/json,.json" onchange={restaurar} />
+    <button class="principal" onclick={exportar} disabled={trabajando}>EXPORTAR TODO A JSON</button>
+    <label for="copia" class="boton" style="justify-content:center; margin:0; font-size:15px; color:var(--tinta)">
+      ELEGIR UNA COPIA PARA RESTAURAR…
     </label>
-    <p class="apagado" style="text-align:center;margin:0">
-      Restaurar reemplaza la base local entera.
-    </p>
+    <input id="copia" type="file" accept="application/json,.json" onchange={restaurar} style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none" />
+    <p class="apagado" style="margin:0; text-align:center">Restaurar reemplaza todo lo que hay en este teléfono.</p>
   </div>
 </div>
-
-<style>
-  .boton-fichero {
-    display: block;
-    text-align: center;
-    background: var(--fondo-alto);
-    border: 1px solid var(--borde);
-    border-radius: var(--radio);
-    padding: 15px 16px;
-    min-height: 52px;
-    cursor: pointer;
-    font-size: 17px;
-  }
-  .boton-fichero input { display: none; }
-</style>

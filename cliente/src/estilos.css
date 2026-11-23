@@ -1,24 +1,55 @@
 /*
- * Reglas que no son decoración: son las que te hicieron rechazar Anki.
+ * Lenguaje visual: e-ink pixel art.
  *
+ * Dos tintas y nada más. En una pantalla de tinta electrónica no hay color, así
+ * que acierto y fallo NO se distinguen por tono: se distinguen por relleno —
+ * sólido contra trama diagonal— y lo dicen además con palabras. Eso resuelve de
+ * paso el daltonismo, que el rojo/verde nunca resuelve.
+ *
+ * Las reglas de móvil no son decoración: son las que te hicieron rechazar Anki.
  *  - 100dvh, no 100vh: en Safari la barra de direcciones se come el hueco.
- *  - Zonas seguras: en modo instalado no hay barra, y el contenido se mete
- *    debajo del notch y de la barra de inicio.
+ *  - Zonas seguras: en modo instalado no hay barra del navegador.
  *  - 16px mínimo en todo campo de texto, o iOS hace zoom al enfocarlo.
- *  - Los objetivos de toque van en la mitad inferior, para una sola mano.
+ *  - Objetivos de toque de 44px para arriba, en la mitad inferior.
  */
 
+/* Auto-alojadas: una fuente remota en el arranque rompería el uso sin red. */
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('./fuentes/pixelify-sans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lora';
+  src: url('./fuentes/lora-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lora';
+  src: url('./fuentes/lora-italic-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
-  --fondo: #111418;
-  --fondo-alto: #1b2027;
-  --borde: #2b323c;
-  --texto: #e8ecf1;
-  --apagado: #96a0ad;
-  --acento: #4c8dff;
-  --bien: #3ea06a;
-  --mal: #d4574e;
-  --radio: 14px;
-  color-scheme: dark;
+  --papel: #f4f3ee;
+  --tinta: #16161a;
+  --tinta-2: #55555c;
+  --linea: #d5d3cb;
+
+  --pixel: 'Pixelify Sans', ui-monospace, monospace;
+  --prosa: 'Lora', Georgia, serif;
+
+  /* Trama diagonal: el «gris» de una pantalla que no tiene grises. */
+  --trama: repeating-linear-gradient(45deg, rgba(22, 22, 26, 0.09) 0 2px, transparent 2px 7px);
+  --trama-fuerte: repeating-linear-gradient(45deg, var(--tinta) 0 2px, transparent 2px 6px);
+
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -26,77 +57,269 @@
 html, body { margin: 0; height: 100%; }
 
 body {
-  background: var(--fondo);
-  color: var(--texto);
-  font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 17px/1.45 var(--prosa);
   overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
 }
 
 #app { min-height: 100dvh; }
+
+/* --- Armazón de pantalla ------------------------------------------------ */
 
 .pantalla {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding: max(16px, env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   max-width: 560px;
   margin: 0 auto;
+  padding-top: env(safe-area-inset-top);
 }
 
-.cabecera { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.cabecera h1 { font-size: 20px; margin: 0; flex: 1; font-weight: 650; }
-
-/* El contenido empuja los controles a la mitad inferior. */
-.cuerpo { flex: 1; }
-.controles { display: grid; gap: 10px; margin-top: 20px; }
-
-button {
-  font: inherit;
+.cabecera {
+  flex-shrink: 0;
+  min-height: 60px;
+  padding: 0 16px;
+  border-bottom: 2px solid var(--tinta);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cabecera h1 {
+  margin: 0;
+  flex-grow: 1;
+  font-family: var(--pixel);
   font-size: 17px;
-  color: var(--texto);
-  background: var(--fondo-alto);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  padding: 15px 16px;
-  text-align: left;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.cuerpo { flex-grow: 1; padding: 16px; }
+.controles {
+  flex-shrink: 0;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* --- Controles ---------------------------------------------------------- */
+
+button, .boton {
+  font: 15px/1.3 var(--pixel);
+  letter-spacing: 0.5px;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 2px solid var(--tinta);
+  border-radius: 0;
+  padding: 12px;
   min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
   cursor: pointer;
 }
-button:active { transform: scale(0.99); }
-button.principal { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; text-align: center; }
-button.sutil { background: transparent; border-color: transparent; color: var(--apagado); min-height: 44px; text-align: center; }
-button:disabled { opacity: 0.45; cursor: default; }
+button:disabled { color: var(--tinta-2); border-color: var(--linea); cursor: default; }
 
-textarea, input, select {
-  font: inherit;
-  font-size: 16px; /* nunca menos: iOS haría zoom al enfocar */
-  width: 100%;
-  color: var(--texto);
-  background: var(--fondo-alto);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  padding: 12px;
+.principal {
+  background: var(--tinta);
+  color: var(--papel);
+  min-height: 60px;
+  font-size: 17px;
+  font-weight: 600;
 }
-textarea { min-height: 160px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.principal:disabled { background: var(--linea); border-color: var(--linea); color: var(--papel); }
 
-.apagado { color: var(--apagado); font-size: 15px; }
-.cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-.cifra { background: var(--fondo-alto); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; }
-.cifra b { display: block; font-size: 28px; font-weight: 650; line-height: 1.1; }
-.cifra span { color: var(--apagado); font-size: 13px; }
+.secundaria { border-color: var(--linea); color: var(--tinta-2); }
+.punteada { border-style: dashed; border-color: var(--tinta-2); color: var(--tinta-2); }
 
-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th, td { text-align: right; padding: 9px 6px; border-bottom: 1px solid var(--borde); }
-th:first-child, td:first-child { text-align: left; }
-th { color: var(--apagado); font-weight: 500; font-size: 13px; }
-tr.rojo td:first-child { color: var(--mal); }
+.sutil {
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--tinta-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
-.opcion.elegida-bien { border-color: var(--bien); background: #16301f; }
-.opcion.elegida-mal { border-color: var(--mal); background: #341c1a; }
-.opcion.era-la-buena { border-color: var(--bien); }
+/* Icono solo: 44px de objetivo aunque el dibujo sea de 20. */
+.icono {
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  justify-content: center;
+}
+.icono svg { display: block; }
 
-.aviso { background: var(--fondo-alto); border: 1px solid var(--borde); border-left: 3px solid var(--acento); border-radius: 10px; padding: 12px; font-size: 15px; margin-bottom: 12px; }
-.aviso.malo { border-left-color: var(--mal); }
-.lista-motivos { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--apagado); }
-.lista-motivos li { margin-bottom: 4px; }
-.progreso { font-variant-numeric: tabular-nums; color: var(--apagado); font-size: 15px; }
+/* `.icono` quita fondo y borde, y por venir después pisaba a `.principal`: el
+   botón de siguiente del simulacro quedaba invisible sobre el papel. */
+.icono.principal {
+  background: var(--tinta);
+  border: 2px solid var(--tinta);
+  color: var(--papel);
+}
+.icono.principal:disabled { background: var(--linea); border-color: var(--linea); }
+
+/* --- Campos ------------------------------------------------------------- */
+
+input, textarea, select {
+  font: 16px/1.4 var(--prosa); /* nunca menos de 16px: iOS haría zoom */
+  width: 100%;
+  min-height: 56px;
+  padding: 12px;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 2px solid var(--tinta);
+  border-radius: 0;
+}
+textarea {
+  min-height: 150px;
+  resize: vertical;
+  font-family: var(--pixel);
+  font-size: 16px;
+}
+label {
+  display: block;
+  font-family: var(--pixel);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--tinta-2);
+  margin-bottom: 6px;
+}
+
+/* --- Piezas ------------------------------------------------------------- */
+
+.caja { border: 2px solid var(--tinta); padding: 12px; }
+.caja-apagada { border: 2px solid var(--linea); padding: 12px; }
+.trama { background-image: var(--trama); }
+.invertido { background: var(--tinta); color: var(--papel); }
+.invertido .apagado, .invertido .etiqueta { color: inherit; opacity: 0.75; }
+
+.etiqueta {
+  font-family: var(--pixel);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--tinta-2);
+}
+.apagado { color: var(--tinta-2); font-size: 13px; line-height: 1.5; }
+.cifra-grande {
+  font-family: var(--pixel);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rejilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rejilla-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+/* Barra de progreso de celdas: pixel art, y dice más que «4 / 10». */
+.barra { display: flex; gap: 3px; }
+.celda { flex-grow: 1; height: 8px; border: 1px solid var(--linea); }
+.celda.bien { background: var(--tinta); border-color: var(--tinta); }
+.celda.mal { background-image: var(--trama-fuerte); border-color: var(--tinta); }
+.celda.actual { border: 2px solid var(--tinta); }
+
+/* --- Opciones de respuesta ---------------------------------------------- */
+
+.opcion {
+  width: 100%;
+  min-height: 60px;
+  justify-content: flex-start;
+  text-align: left;
+  font-family: var(--prosa);
+  font-size: 16px;
+  letter-spacing: 0;
+}
+/* La letra de la opción va en la fuente de prosa a propósito: en Pixelify Sans
+   la C y la O son casi idénticas a este tamaño, y confundir la respuesta que
+   acabas de marcar es el peor sitio donde pagar por el estilo. */
+.opcion .tecla {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid currentColor;
+  font-family: var(--prosa);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Lo mismo con el veredicto: es la palabra que nunca se puede leer mal. */
+.veredicto {
+  font-family: var(--prosa);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.opcion .texto { flex-grow: 1; }
+
+/* Corregida, y nunca por color.
+   - La correcta SIEMPRE se invierte, la hayas marcado tú o no: es lo primero
+     que tienes que ver.
+   - La que fallaste lleva la trama en una banda lateral, no detrás del texto:
+     el rayado sobre las letras las deja ilegibles, y eso es un fallo de
+     accesibilidad, no una decisión de estilo.
+   - El resto se apaga. */
+.opcion.correcta { background: var(--tinta); color: var(--papel); }
+.opcion.fallada {
+  border-color: var(--tinta);
+  padding-left: 0;
+}
+.opcion.fallada::before {
+  content: '';
+  align-self: stretch;
+  flex-shrink: 0;
+  width: 14px;
+  margin-right: 12px;
+  background-image: var(--trama-fuerte);
+  border-right: 2px solid var(--tinta);
+}
+.opcion.descartada { border-color: var(--linea); color: var(--tinta-2); }
+.opcion .marca {
+  flex-shrink: 0;
+  font-family: var(--pixel);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+
+/* --- Mapa del simulacro -------------------------------------------------- */
+
+.mapa { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.mapa button {
+  min-height: 34px;
+  padding: 0;
+  border-width: 1px;
+  border-color: var(--linea);
+  font-size: 12px;
+  color: var(--tinta-2);
+}
+.mapa button.respondida { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.mapa button.actual { border: 2px solid var(--tinta); color: var(--tinta); }
+.mapa button.actual.respondida { color: var(--papel); }
+
+/* --- Tabla de cobertura -------------------------------------------------- */
+
+.fila-tema { padding: 10px 12px; border-bottom: 1px solid var(--linea); display: flex; align-items: center; gap: 10px; }
+.fila-tema:last-child { border-bottom: 0; }
+.fila-tema.descuidado { background-image: var(--trama); }
+.mini-barra { display: flex; gap: 2px; margin-top: 6px; }
+.mini-barra span { width: 11px; height: 10px; border: 1px solid var(--tinta); }
+.mini-barra span.lleno { background: var(--tinta); }
+.cifras-tema { font-family: var(--pixel); font-size: 15px; text-align: right; line-height: 1.3; }
+
+@media (prefers-reduced-motion: no-preference) {
+  button:active { transform: translateY(1px); }
+}

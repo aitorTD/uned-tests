@@ -326,7 +326,20 @@ export async function reactivarPregunta(preguntaId) {
 
 export async function reportadas() {
   const preguntas = await db.leerTodo('pregunta');
-  return preguntas.filter((p) => p.cuarentena || p.revisar);
+  const retiradas = preguntas.filter((p) => p.cuarentena || p.revisar);
+
+  // Un fallo del modelo casi nunca es aislado: suele afectar a todo el lote del
+  // mismo tema y el mismo prompt. Saber cuántas de ese lote siguen dentro es lo
+  // que convierte la cuarentena en la entrada para regenerarlo.
+  return retiradas.map((p) => {
+    const delLote = preguntas.filter((o) => o.lote_id === p.lote_id);
+    return {
+      ...p,
+      origen: p.cuarentena ? 'reportada' : 'importador',
+      lote_total: delLote.length,
+      lote_dentro: delLote.filter((o) => !o.cuarentena && !o.revisar).length
+    };
+  });
 }
 
 /** El único dato que no se puede regenerar viaja con todo lo demás. */
@@ -408,6 +421,56 @@ export async function cobertura(asignaturaId) {
     tema_nombre: temas.find((t) => t.id === f.tema_id && t.asignatura_id === f.asignatura_id)?.nombre ?? f.tema_id,
     asignatura_nombre: asignaturas.find((a) => a.id === f.asignatura_id)?.nombre ?? f.asignatura_id
   }));
+}
+
+/**
+ * Cuántas preguntas jugables hay por tema.
+ *
+ * La pantalla de filtros lo necesita para avisar ANTES de empezar, en vez de
+ * meterte en una sesión y darte menos de las que pediste sin decir nada.
+ */
+export async function contarPorTema() {
+  const preguntas = await db.leerTodo('pregunta');
+  const cuenta = new Map();
+  for (const p of jugables(preguntas)) {
+    const clave = `${p.asignatura_id}\u0000${p.tema_id}`;
+    cuenta.set(clave, (cuenta.get(clave) ?? 0) + 1);
+  }
+  return cuenta;
+}
+
+/** Asignaturas que tienen reserva, con cuántas, para elegir simulacro. */
+export async function asignaturasConReserva() {
+  const [preguntas, { asignaturas }] = await Promise.all([db.leerTodo('pregunta'), catalogo()]);
+  return asignaturas.map((a) => ({
+    ...a,
+    reserva: preguntas.filter((p) => p.asignatura_id === a.id && p.reserva && !p.cuarentena && !p.revisar).length
+  }));
+}
+
+/**
+ * Lo que la pantalla de datos necesita para decirte cuánto te juegas.
+ *
+ * Una fecha suelta no significa nada. Lo que significa algo es cuántas
+ * respuestas existen solo en este teléfono.
+ */
+export async function resumenDatos() {
+  const [preguntas, eventos, meta] = await Promise.all([
+    db.leerTodo('pregunta'),
+    db.leerTodo('evento'),
+    db.obtener('meta', 'ultima_exportacion')
+  ]);
+  const ultima = meta?.valor ?? null;
+  const desde = ultima ? Date.parse(ultima) : null;
+  const respuestas = eventos.filter((e) => e.tipo === 'respuesta');
+
+  return {
+    ultima_exportacion: ultima,
+    dias_sin_copia: desde === null ? null : Math.floor((Date.now() - desde) / 86400000),
+    preguntas: preguntas.length,
+    respuestas: respuestas.length,
+    sin_respaldar: desde === null ? respuestas.length : respuestas.filter((e) => Date.parse(e.ts_utc) > desde).length
+  };
 }
 
 /** Las dos cifras de la pantalla de inicio, y nada más. */
