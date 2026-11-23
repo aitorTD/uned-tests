@@ -9,6 +9,7 @@ Estado: **fase de concepto.** No hay código todavía.
 | Ruta | Qué es |
 |---|---|
 | [`concepts_brief.md`](concepts_brief.md) | El documento de concepto. Decisiones, alcance, riesgos y preguntas abiertas. Empieza por aquí |
+| [`docs/diseno.md`](docs/diseno.md) | El documento de diseño técnico. Arquitectura, modelo de datos, los ocho recorridos de v1 y el plan de implementación fichero a fichero |
 | [`docs/formato-importacion.md`](docs/formato-importacion.md) | Formato JSON para meter preguntas, con las reglas de validación |
 | [`ejemplos/sample.json`](ejemplos/sample.json) | 12 preguntas válidas para desarrollar contra ellas. Incluye los casos límite legales: 2 opciones, 6 opciones, orden bloqueado y reserva para simulacro |
 | [`ejemplos/sample-errores.json`](ejemplos/sample-errores.json) | Todas sus preguntas tienen un defecto a propósito. **Importarlo es la prueba del validador**: debe fallar entero y explicar cada motivo |
