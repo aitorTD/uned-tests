@@ -1,15 +1,35 @@
 <script>
   import { exportarTodo, restaurarCopia, resumenDatos } from '../datos/api.js';
+  import { sincronizar, estadoSincronizacion } from '../datos/sincronizacion.js';
   import Icono from './Icono.svelte';
 
   let { ir } = $props();
 
   let resumen = $state(null);
+  let sync = $state(null);
   let mensaje = $state(null);
   let error = $state(null);
   let trabajando = $state(false);
 
-  async function cargar() { resumen = await resumenDatos(); }
+  async function cargar() {
+    try {
+      resumen = await resumenDatos();
+      sync = await estadoSincronizacion();
+    } catch (e) {
+      error = e?.message ?? String(e);
+    }
+  }
+
+  async function sincronizarAhora() {
+    trabajando = true;
+    error = null;
+    mensaje = null;
+    const r = await sincronizar();
+    if (r.ok) mensaje = `Sincronizado: subidos ${r.subidos}, bajados ${r.bajados}.`;
+    else error = `No se ha podido sincronizar: ${r.error}. Se reintenta solo al abrir la app.`;
+    await cargar();
+    trabajando = false;
+  }
   $effect(() => { cargar(); });
 
   async function exportar() {
@@ -100,12 +120,39 @@
       </div>
     {/if}
 
+    {#if sync}
+      <div class="caja-apagada" style="margin-bottom:14px">
+        <div class="etiqueta" style="margin-bottom:8px">DÓNDE ESTÁN TUS DATOS</div>
+        <div style="display:flex; align-items:center; gap:8px; font-size:14px; margin-bottom:6px">
+          <span style="width:10px; height:10px; background:var(--tinta); flex-shrink:0"></span>
+          <span style="flex-grow:1">Este dispositivo</span>
+          <span class="etiqueta">AL DÍA</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-size:14px">
+          <span style="width:10px; height:10px; flex-shrink:0; {sync.pendientes > 0 ? 'border:2px solid var(--tinta)' : 'background:var(--tinta)'}"></span>
+          <span style="flex-grow:1">Raspberry Pi</span>
+          <span class="etiqueta">
+            {#if sync.pendientes > 0}{sync.pendientes} SIN SUBIR{:else if sync.ultima}AL DÍA{:else}SIN SINCRONIZAR{/if}
+          </span>
+        </div>
+        <p class="apagado" style="margin:8px 0 0">
+          {#if sync.ultima}
+            Última sincronización: {fecha(sync.ultima)}.
+          {:else}
+            Todavía no se ha sincronizado nunca.
+          {/if}
+          {#if sync.error} Último intento fallido: {sync.error}{/if}
+        </p>
+      </div>
+    {/if}
+
     {#if mensaje}<div class="caja" style="margin-bottom:12px"><p style="margin:0; font-size:14px; line-height:1.5">{mensaje}</p></div>{/if}
     {#if error}<div class="caja trama" style="margin-bottom:12px"><p style="margin:0; font-size:14px; line-height:1.5">{error}</p></div>{/if}
   </div>
 
   <div class="controles">
-    <button class="principal" onclick={exportar} disabled={trabajando}>EXPORTAR TODO A JSON</button>
+    <button class="principal" onclick={sincronizarAhora} disabled={trabajando}>SINCRONIZAR AHORA</button>
+    <button onclick={exportar} disabled={trabajando}>EXPORTAR TODO A JSON</button>
     <label for="copia" class="boton" style="justify-content:center; margin:0; font-size:15px; color:var(--tinta)">
       ELEGIR UNA COPIA PARA RESTAURAR…
     </label>

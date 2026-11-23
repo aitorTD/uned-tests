@@ -9,6 +9,7 @@
   let importadas = $state(0);
   let trabajando = $state(false);
   let plantilla = $state('');
+  let fallo = $state(null);
 
   $effect(() => { catalogoComoTexto().then((t) => (plantilla = t)); });
 
@@ -18,17 +19,30 @@
   const enRevision = $derived(informe?.aceptadas?.filter((p) => p.revisar).length ?? 0);
   const visibles = $derived((informe?.aceptadas?.length ?? 0) - enReserva - enRevision);
 
+  // Sin este try/catch, un error dejaba la pantalla bloqueada con todos los
+  // botones deshabilitados y sin decir por qué: `trabajando` se quedaba en true
+  // para siempre. Es el mismo fallo silencioso de antes, en otro sitio.
   async function previsualizar() {
     trabajando = true;
-    informe = await importarLote(texto);
+    fallo = null;
+    try {
+      informe = await importarLote(texto);
+    } catch (e) {
+      fallo = e?.message ?? String(e);
+    }
     trabajando = false;
   }
 
   async function confirmar() {
     trabajando = true;
-    const r = await importarLote(texto, { confirmar: true });
-    importadas = r.importadas;
-    informe = r;
+    fallo = null;
+    try {
+      const r = await importarLote(texto, { confirmar: true });
+      importadas = r.importadas;
+      informe = r;
+    } catch (e) {
+      fallo = e?.message ?? String(e);
+    }
     trabajando = false;
   }
 </script>
@@ -40,6 +54,13 @@
   </header>
 
   <div class="cuerpo">
+    {#if fallo}
+      <div class="caja trama" style="margin-bottom:12px">
+        <strong>No se ha podido leer el lote.</strong>
+        <p style="margin:6px 0 0; font-size:14px; line-height:1.5">{fallo}</p>
+      </div>
+    {/if}
+
     {#if importadas > 0}
       <div class="caja invertido" style="margin-bottom:14px">
         <div style="display:flex; align-items:baseline; gap:10px">

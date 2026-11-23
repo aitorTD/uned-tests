@@ -9,7 +9,7 @@
  */
 
 export const NOMBRE_DB = 'uned-tests';
-export const VERSION_DB = 1;
+export const VERSION_DB = 2;
 
 const ALMACENES = {
   asignatura: { keyPath: 'id' },
@@ -25,14 +25,32 @@ const ALMACENES = {
   evento: { keyPath: 'id', indices: { por_pregunta: 'pregunta_id', por_ts: 'ts_utc' } },
   estado_programacion: { keyPath: 'pregunta_id' },
   sesion: { keyPath: 'id' },
-  meta: { keyPath: 'clave' }
+  meta: { keyPath: 'clave' },
+  // Lo que aun no ha llegado al servidor. Va aparte a proposito: marcarlo
+  // dentro del documento obligaria a editarlo, y la sincronizacion funciona
+  // justamente porque los documentos no se editan nunca.
+  pendiente: { keyPath: 'clave', indices: { por_coleccion: 'coleccion' } }
 };
 
 let promesaDb = null;
 
+export const ESPERA_MAXIMA_MS = 8000;
+
 export function abrir() {
   if (promesaDb) return promesaDb;
   promesaDb = new Promise((resolver, rechazar) => {
+    // IndexedDB encola las peticiones por base de datos. Si una anterior se
+    // queda bloqueada, las siguientes esperan en la cola y NO disparan
+    // `onblocked`: se quedan pendientes para siempre. Sin este limite, la app
+    // se abre en blanco y no dice por que, que es el peor fallo posible.
+    const limite = setTimeout(() => {
+      rechazar(new Error('La base de datos no responde. Cierra las demas pestañas de la app y vuelve a entrar.'));
+    }, ESPERA_MAXIMA_MS);
+    const terminar = (fn) => (...args) => {
+      clearTimeout(limite);
+      return fn(...args);
+    };
+
     const peticion = indexedDB.open(NOMBRE_DB, VERSION_DB);
     peticion.onupgradeneeded = () => {
       const db = peticion.result;
@@ -45,9 +63,35 @@ export function abrir() {
         }
       }
     };
-    peticion.onsuccess = () => resolver(peticion.result);
-    peticion.onerror = () => rechazar(peticion.error);
+    peticion.onsuccess = terminar(() => {
+      const db = peticion.result;
+      // Si otra pestaña pide una version mas nueva, esta conexion tiene que
+      // apartarse. Sin esto, la pestaña vieja bloquea la actualizacion y la
+      // nueva se queda esperando para siempre.
+      db.onversionchange = () => {
+        db.close();
+        promesaDb = null;
+      };
+      resolver(db);
+    });
+    peticion.onerror = terminar(() => rechazar(peticion.error));
+    peticion.onblocked = terminar(() =>
+      rechazar(
+        new Error(
+          'Hay otra pestaña de la app abierta con una version anterior. Cierrala y vuelve a entrar.'
+        )
+      )
+    );
   });
+
+  // Un fallo no se cachea: si se cachease, un bloqueo momentaneo dejaria la app
+  // rota hasta recargar. `abrir` se queda colgada si nadie contempla
+  // `onblocked`, y entonces se cuelga TODO lo que toca la base sin dar ningun
+  // sintoma: ese fue el fallo real que destapo subir la version a 2.
+  promesaDb.catch(() => {
+    promesaDb = null;
+  });
+
   return promesaDb;
 }
 

@@ -19,6 +19,60 @@ import { nuevaSemilla, barajarOpciones, barajar } from '../dominio/barajar.js';
 
 const uuid = () => crypto.randomUUID();
 
+/** Colecciones que viajan al servidor, en orden de dependencia. */
+export const COLECCIONES = ['asignatura', 'tema', 'pregunta', 'evento'];
+
+/**
+ * Apunta un documento como pendiente de empujar.
+ *
+ * Se hace en la misma capa que lo escribe, para que no exista un camino que
+ * guarde algo y se olvide de sincronizarlo.
+ */
+async function marcarPendiente(coleccion, ids) {
+  const filas = (Array.isArray(ids) ? ids : [ids]).map((id) => ({ clave: `${coleccion}:${id}`, coleccion, id }));
+  if (filas.length > 0) await db.guardarVarios('pendiente', filas);
+}
+
+/**
+ * Visibilidad derivada del registro de eventos.
+ *
+ * Antes `cuarentena` vivia dentro de la fila de la pregunta, y eso rompia la
+ * sincronizacion sin dar ningun sintoma: con INSERT OR IGNORE la primera
+ * version de la fila gana para siempre, asi que retirar una pregunta en el
+ * movil no llegaria nunca al portatil. Derivarla del log deja la pregunta
+ * inmutable y la union de conjuntos pasa a ser correcta de verdad.
+ */
+export function visibilidadDesde(eventos) {
+  const porPregunta = new Map();
+  const ordenados = [...eventos].sort((a, b) => Date.parse(a.ts_utc) - Date.parse(b.ts_utc));
+  for (const e of ordenados) {
+    if (e.tipo === 'cuarentena') porPregunta.set(e.pregunta_id, { cuarentena: true, motivo: e.nota ?? '', aprobada: false });
+    else if (e.tipo === 'reactivacion' || e.tipo === 'aprobacion_revision') {
+      porPregunta.set(e.pregunta_id, { cuarentena: false, motivo: null, aprobada: true });
+    }
+  }
+  return porPregunta;
+}
+
+/** Una pregunta con su visibilidad ya resuelta. */
+function conVisibilidad(pregunta, visibilidad) {
+  const v = visibilidad.get(pregunta.id);
+  return {
+    ...pregunta,
+    cuarentena: v?.cuarentena ?? false,
+    motivo_cuarentena: v?.motivo ?? null,
+    // `revisar` lo marca el importador y solo lo levanta una aprobacion.
+    revisar: pregunta.revisar === true && !(v?.aprobada ?? false)
+  };
+}
+
+/** Preguntas con su visibilidad resuelta, que es como hay que leerlas siempre. */
+export async function preguntasVisibles() {
+  const [preguntas, eventos] = await Promise.all([db.leerTodo('pregunta'), db.leerTodo('evento')]);
+  const visibilidad = visibilidadDesde(eventos);
+  return { preguntas: preguntas.map((p) => conVisibilidad(p, visibilidad)), eventos };
+}
+
 export async function catalogo() {
   const [asignaturas, temas] = await Promise.all([db.leerTodo('asignatura'), db.leerTodo('tema')]);
   return { asignaturas, temas };
@@ -71,6 +125,7 @@ export async function importarLote(texto, { confirmar = false } = {}) {
   const { asignatura, tema } = informe.cabecera;
   const loteId = uuid();
   const ahora = new Date().toISOString();
+  const idsNuevos = [];
 
   await db.enTransaccion(['asignatura', 'tema', 'pregunta'], 'readwrite', async (s, esp) => {
     if (informe.crear.asignatura) {
@@ -86,9 +141,11 @@ export async function importarLote(texto, { confirmar = false } = {}) {
       await esp(s.tema.put(db.plano({ id: tema.id, asignatura_id: asignatura.id, nombre: tema.nombre })));
     }
     for (const p of aGuardar) {
+      const id = uuid();
+      idsNuevos.push(id);
       await esp(s.pregunta.put(db.plano({
         ...p,
-        id: uuid(),
+        id,
         asignatura_id: asignatura.id,
         tema_id: tema.id,
         lote_id: loteId,
@@ -96,6 +153,10 @@ export async function importarLote(texto, { confirmar = false } = {}) {
       })));
     }
   });
+
+  await marcarPendiente('pregunta', idsNuevos);
+  if (informe.crear.asignatura) await marcarPendiente('asignatura', asignatura.id);
+  if (informe.crear.tema) await marcarPendiente('tema', tema.id);
 
   return { ...informe, importadas: aGuardar.length };
 }
@@ -122,7 +183,7 @@ async function estadosDe(preguntas) {
  * dice antes de empezar, en vez de fallar o darte menos en silencio.
  */
 export async function componerSesion({ asignatura_id, temas = [], n = 20, tipo = 'a_medida' }) {
-  let preguntas = await db.leerTodo('pregunta');
+  let { preguntas } = await preguntasVisibles();
   if (asignatura_id) preguntas = preguntas.filter((p) => p.asignatura_id === asignatura_id);
   if (temas.length > 0) preguntas = preguntas.filter((p) => temas.includes(p.tema_id));
 
@@ -166,7 +227,7 @@ export async function componerSimulacro({ asignatura_id, n = 20 }) {
   const asignatura = await db.obtener('asignatura', asignatura_id);
   if (!asignatura) throw new Error(`No existe la asignatura ${asignatura_id}`);
 
-  const todas = await db.leerTodo('pregunta');
+  const { preguntas: todas } = await preguntasVisibles();
   const reserva = todas.filter(
     (p) => p.asignatura_id === asignatura_id && p.reserva && !p.cuarentena && !p.revisar
   );
@@ -260,6 +321,7 @@ export async function registrarEvento(parcial) {
     ...parcial
   };
   await db.guardar('evento', evento);
+  await marcarPendiente('evento', evento.id);
   await recalcularPregunta(evento.pregunta_id, ahora);
   return evento;
 }
@@ -305,27 +367,29 @@ export async function reportarPregunta(preguntaId, nota) {
     });
   }
 
+  // NO se toca la fila de la pregunta: la cuarentena es un evento, y por eso
+  // viaja entre dispositivos como cualquier otra respuesta.
   await db.guardarVarios('evento', nuevos);
-  const pregunta = await db.obtener('pregunta', preguntaId);
-  await db.guardar('pregunta', { ...pregunta, cuarentena: true, motivo_cuarentena: nota ?? '' });
+  await marcarPendiente('evento', nuevos.map((e) => e.id));
   await recalcularPregunta(preguntaId, ahora);
 }
 
 export async function reactivarPregunta(preguntaId) {
   const ahora = new Date();
-  await db.guardar('evento', {
+  const evento = {
     id: uuid(),
     tipo: 'reactivacion',
     pregunta_id: preguntaId,
     ts_utc: ahora.toISOString(),
     dia_logico: diaLogico(ahora)
-  });
-  const pregunta = await db.obtener('pregunta', preguntaId);
-  await db.guardar('pregunta', { ...pregunta, cuarentena: false, revisar: false, motivo_cuarentena: null });
+  };
+  await db.guardar('evento', evento);
+  await marcarPendiente('evento', evento.id);
+  await recalcularPregunta(preguntaId, ahora);
 }
 
 export async function reportadas() {
-  const preguntas = await db.leerTodo('pregunta');
+  const { preguntas } = await preguntasVisibles();
   const retiradas = preguntas.filter((p) => p.cuarentena || p.revisar);
 
   // Un fallo del modelo casi nunca es aislado: suele afectar a todo el lote del
@@ -402,6 +466,15 @@ export async function restaurarCopia(datos) {
     await db.guardar('meta', { clave: 'ultima_exportacion', valor: datos.exportado_en });
   }
 
+  // Lo restaurado tambien tiene que subir: si no, el servidor se quedaria con
+  // una version mas vieja que la que acabas de recuperar.
+  await db.guardarVarios('pendiente', [
+    ...(datos.asignaturas ?? []).map((d) => ({ clave: `asignatura:${d.id}`, coleccion: 'asignatura', id: d.id })),
+    ...(datos.temas ?? []).map((d) => ({ clave: `tema:${d.id}`, coleccion: 'tema', id: d.id })),
+    ...(datos.preguntas ?? []).map((d) => ({ clave: `pregunta:${d.id}`, coleccion: 'pregunta', id: d.id })),
+    ...(datos.historial ?? []).map((d) => ({ clave: `evento:${d.id}`, coleccion: 'evento', id: d.id }))
+  ]);
+
   return {
     asignaturas: (datos.asignaturas ?? []).length,
     preguntas: (datos.preguntas ?? []).length,
@@ -411,7 +484,7 @@ export async function restaurarCopia(datos) {
 }
 
 export async function cobertura(asignaturaId) {
-  const [preguntas, eventos] = await Promise.all([db.leerTodo('pregunta'), db.leerTodo('evento')]);
+  const { preguntas, eventos } = await preguntasVisibles();
   const filtradas = asignaturaId ? preguntas.filter((p) => p.asignatura_id === asignaturaId) : preguntas;
   const visibles = filtradas.filter((p) => !p.cuarentena && !p.revisar);
   const filas = calcularCobertura(visibles, eventos);
@@ -430,7 +503,7 @@ export async function cobertura(asignaturaId) {
  * meterte en una sesión y darte menos de las que pediste sin decir nada.
  */
 export async function contarPorTema() {
-  const preguntas = await db.leerTodo('pregunta');
+  const { preguntas } = await preguntasVisibles();
   const cuenta = new Map();
   for (const p of jugables(preguntas)) {
     const clave = `${p.asignatura_id}\u0000${p.tema_id}`;
@@ -441,7 +514,7 @@ export async function contarPorTema() {
 
 /** Asignaturas que tienen reserva, con cuántas, para elegir simulacro. */
 export async function asignaturasConReserva() {
-  const [preguntas, { asignaturas }] = await Promise.all([db.leerTodo('pregunta'), catalogo()]);
+  const [{ preguntas }, { asignaturas }] = await Promise.all([preguntasVisibles(), catalogo()]);
   return asignaturas.map((a) => ({
     ...a,
     reserva: preguntas.filter((p) => p.asignatura_id === a.id && p.reserva && !p.cuarentena && !p.revisar).length

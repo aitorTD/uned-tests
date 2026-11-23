@@ -1,5 +1,6 @@
 <script>
   import { metricas, cobertura, catalogo, reanudarSimulacro, reportadas } from '../datos/api.js';
+  import { estadoSincronizacion } from '../datos/sincronizacion.js';
   import Icono from './Icono.svelte';
 
   let { ir } = $props();
@@ -9,18 +10,30 @@
   let asignaturas = $state([]);
   let simulacroAMedias = $state(false);
   let retiradas = $state(0);
+  let sync = $state(null);
+  let fallo = $state(null);
 
   // Dos números, escritos aquí para no calibrarlos tres veces a mano.
   const DIAS_DESCUIDADO = 10;
   const VISTAS_MINIMAS = 0.5;
 
   async function cargar() {
+    try {
+      await cargarTodo();
+    } catch (e) {
+      // Una pantalla en blanco sin explicacion es peor que un error feo.
+      fallo = e?.message ?? String(e);
+    }
+  }
+
+  async function cargarTodo() {
     cifras = await metricas();
     filas = await cobertura();
     const cat = await catalogo();
     asignaturas = cat.asignaturas;
     simulacroAMedias = (await reanudarSimulacro()) !== null;
     retiradas = (await reportadas()).length;
+    sync = await estadoSincronizacion();
   }
 
   $effect(() => { cargar(); });
@@ -55,6 +68,16 @@
   </header>
 
   <div class="cuerpo">
+    {#if fallo}
+      <div class="caja trama" style="margin-bottom:14px">
+        <strong>No se han podido leer tus datos.</strong>
+        <p style="margin:6px 0 0; font-size:14px; line-height:1.5">{fallo}</p>
+        <p style="margin:6px 0 0; font-size:14px; line-height:1.5">
+          Si tienes otra pestaña de la app abierta, ciérrala y vuelve a entrar.
+        </p>
+      </div>
+    {/if}
+
     {#if cifras}
       <div class="rejilla-2" style="margin-bottom:16px">
         <div class="caja">
@@ -132,5 +155,17 @@
       {/if}
       <button class="sutil" onclick={() => ir('datos')}>DATOS</button>
     </div>
+
+    {#if sync}
+      <p class="etiqueta" style="text-align:center; margin:0">
+        {#if sync.pendientes > 0}
+          {sync.pendientes} SIN SUBIR · SE REINTENTA SOLO
+        {:else if sync.ultima}
+          SINCRONIZADO {new Date(sync.ultima).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+        {:else}
+          SIN SINCRONIZAR TODAVÍA
+        {/if}
+      </p>
+    {/if}
   </nav>
 </div>

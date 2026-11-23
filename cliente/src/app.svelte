@@ -7,6 +7,7 @@
   import Resultado from './pantallas/Resultado.svelte';
   import Reportadas from './pantallas/Reportadas.svelte';
   import Datos from './pantallas/Datos.svelte';
+  import { sincronizar } from './datos/sincronizacion.js';
 
   // Navegación explícita: en modo instalado no hay botón Atrás del navegador.
   let pantalla = $state('inicio');
@@ -17,10 +18,26 @@
   // el estado de la anterior, y verías la sesión vieja ya terminada.
   let viaje = $state(0);
 
+  // Al abrir y al volver al inicio, nunca en mitad de una sesión: sincronizar
+  // mientras respondes no aporta nada y puede dar un tirón en el móvil.
+  // Si falla, se encola; la app no enseña un error que no puedes arreglar.
+  //
+  // Y si ha traído algo, hay que volver a pintar: sincronizar por detrás y
+  // dejar la pantalla como estaba es lo mismo que no sincronizar, porque lo que
+  // ves sigue siendo lo viejo.
+  function sincronizarYRefrescar() {
+    sincronizar().then((r) => {
+      if (r?.ok && r.bajados > 0) viaje += 1;
+    });
+  }
+
+  $effect(() => { sincronizarYRefrescar(); });
+
   function ir(destino, datos = null) {
     filtros = datos;
     pantalla = destino;
     viaje += 1;
+    if (destino === 'inicio') sincronizarYRefrescar();
   }
 </script>
 
